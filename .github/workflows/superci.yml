@@ -5,6 +5,8 @@ on:
     inputs:
       name: { required: true }
       runner: { required: true }
+      key: { required: false, default: JIT }
+      idle: { required: false, default: "0" }
 permissions:
   id-token: write
 jobs:
@@ -16,7 +18,8 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         env:
-          JIT: ${{ secrets.JIT }}
+          JIT: ${{ secrets[inputs.key] }}
+          IDLE: ${{ inputs.idle }}
         run: |
           set -euo pipefail
           t() { echo "[$(date -u +%H:%M:%S)] $*"; }
@@ -35,7 +38,21 @@ jobs:
             mkdir -p "$RUNNER_TEMP/carried" && curl -fsSL "https://github.com/actions/runner/releases/download/v$v/actions-runner-$os-$arch-$v.tar.gz" | tar -xz -C "$RUNNER_TEMP/carried"
           fi
           t "runner ready"
-          cd "$RUNNER_TEMP/carried" && ./run.sh --jitconfig "$JIT" 2>&1 | sed -u 's/^/  runner: /'
+          cd "$RUNNER_TEMP/carried"
+          if [ "$IDLE" = 0 ]; then
+            ./run.sh --jitconfig "$JIT" 2>&1 | sed -u 's/^/  runner: /'
+          else
+            # A second start: end this runner if it has had no job for $IDLE s after connecting.
+            ./run.sh --jitconfig "$JIT" > "$RUNNER_TEMP/out" 2>&1 & pid=$!
+            listening=""
+            while kill -0 $pid 2>/dev/null; do
+              if grep -q "Running job" "$RUNNER_TEMP/out"; then t "got a job"; wait $pid || true; break; fi
+              if [ -z "$listening" ] && grep -q "Listening for Jobs" "$RUNNER_TEMP/out"; then listening=$(date +%s); t "listening"; fi
+              if [ -n "$listening" ] && [ $(( $(date +%s) - listening )) -ge "$IDLE" ]; then t "no job in ${IDLE}s: ending"; pkill -TERM -P $pid || true; kill -TERM $pid || true; sleep 2; pkill -KILL -f Runner.Listener || true; break; fi
+              sleep 0.5
+            done
+            sed 's/^/  runner: /' "$RUNNER_TEMP/out"
+          fi
           t "runner ended"
       - name: Carry the job (Windows)
         if: runner.os == 'Windows'
