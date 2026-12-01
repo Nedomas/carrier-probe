@@ -25,7 +25,8 @@ jobs:
           t() { echo "[$(date -u +%H:%M:%S)] $*"; }
           t "carrier started on $RUNNER_OS $RUNNER_ARCH"
           # GitHub's runner already on this machine: the running listener's folder, copied without its registration.
-          exe=$(ps -axo comm= | grep -m1 '/Runner.Listener$' || true)
+          exe=$(ps -axo args= | grep -o -m1 '/[^ ]*/bin/Runner.Listener' | head -1 || true)
+          [ -z "$exe" ] && exe=$(ls -d /home/runner/actions-runner/cached/bin/Runner.Listener /home/runner/actions-runner/bin/Runner.Listener 2>/dev/null | head -1 || true)
           root=$([ -n "$exe" ] && dirname "$(dirname "$exe")" || true)
           t "runner here: ${root:-none}"
           if [ -n "$root" ] && [ -x "$root/run.sh" ]; then
@@ -33,7 +34,7 @@ jobs:
             rm -rf "$RUNNER_TEMP/carried"/.runner "$RUNNER_TEMP/carried"/.credentials* "$RUNNER_TEMP/carried"/.env "$RUNNER_TEMP/carried/_diag" "$RUNNER_TEMP/carried/_work"
           else
             t "downloading a runner"
-            v=$(curl -fsS https://api.github.com/repos/actions/runner/releases/latest | python3 -c 'import json,sys;print(json.load(sys.stdin)["tag_name"][1:])')
+            v=$(curl -fsSI https://github.com/actions/runner/releases/latest | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/tag/v||p')
             os=$([ "$RUNNER_OS" = macOS ] && echo osx || echo linux); arch=$([ "$RUNNER_ARCH" = ARM64 ] && echo arm64 || echo x64)
             mkdir -p "$RUNNER_TEMP/carried" && curl -fsSL "https://github.com/actions/runner/releases/download/v$v/actions-runner-$os-$arch-$v.tar.gz" | tar -xz -C "$RUNNER_TEMP/carried"
           fi
