@@ -18,11 +18,8 @@ jobs:
           echo "ACTIONS_RESULTS_URL host: $(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)"
       - name: Which processes hold the carrier's identity token
         run: |
-          for p in /proc/[0-9]*; do
-            if sudo tr '\0' '\n' < $p/environ 2>/dev/null | grep -q '^ACTIONS_ID_TOKEN_REQUEST_TOKEN='; then
-              echo "pid ${p#/proc/} ppid $(awk '{print $4}' $p/stat): $(sudo tr '\0' ' ' < $p/cmdline | cut -c1-120)"
-            fi
-          done
+          sudo sh -c 'for p in /proc/[0-9]*; do if tr "\0" "\n" < $p/environ 2>/dev/null | grep -q "^ACTIONS_ID_TOKEN_REQUEST_TOKEN="; then echo "pid ${p#/proc/} ppid $(cut -d" " -f4 $p/stat) user $(stat -c %U $p): $(tr "\0" " " < $p/cmdline | cut -c1-120)"; fi; done'
+          echo "listed"
       - uses: actions/cache/restore@v4
         id: r
         with: { path: c, key: "n2-${{ inputs.key }}" }
