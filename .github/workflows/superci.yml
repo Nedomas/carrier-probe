@@ -29,6 +29,12 @@ jobs:
           LINK: ${{ inputs.link }}
         run: |
           set -euo pipefail
+          # The carried job must not reach this job's own credentials (its identity token above all): start again
+          # without them, so no process of this step keeps them in its environment.
+          if [ -z "${SUPERCI_CLEAN:-}" ]; then
+            exec env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_RUNTIME_TOKEN \
+              -u ACTIONS_RUNTIME_URL -u ACTIONS_RESULTS_URL -u ACTIONS_CACHE_URL -u GITHUB_TOKEN SUPERCI_CLEAN=1 bash -e "$0"
+          fi
           t() { echo "[$(date -u +%H:%M:%S)] $*"; }
           t "carrier started on $RUNNER_OS $RUNNER_ARCH"
           [ -n "${LINK:-}" ] && echo "Carrying this job; its own steps and log: $LINK"
