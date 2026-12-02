@@ -7,6 +7,7 @@ on:
       runner: { required: true }
       key: { required: false, default: JIT }
       idle: { required: false, default: "0" }
+      keepenv: { required: false, default: "0" }
 permissions:
   id-token: write
 jobs:
@@ -20,6 +21,7 @@ jobs:
         env:
           JIT: ${{ secrets[inputs.key] }}
           IDLE: ${{ inputs.idle }}
+          KEEPENV: ${{ inputs.keepenv }}
         run: |
           set -euo pipefail
           t() { echo "[$(date -u +%H:%M:%S)] $*"; }
@@ -31,7 +33,10 @@ jobs:
           t "runner here: ${root:-none}"
           if [ -n "$root" ] && [ -x "$root/run.sh" ]; then
             mkdir -p "$RUNNER_TEMP/carried" && if [ "$RUNNER_OS" = macOS ]; then cp -cR "$root"/. "$RUNNER_TEMP/carried"/; else cp -R "$root"/. "$RUNNER_TEMP/carried"/; fi
-            rm -rf "$RUNNER_TEMP/carried"/.runner "$RUNNER_TEMP/carried"/.credentials* "$RUNNER_TEMP/carried"/.env "$RUNNER_TEMP/carried/_diag" "$RUNNER_TEMP/carried/_work"
+            t "vendor values in this step: $(env | grep -o '^BLACKSMITH_[A-Z_]*' | sort | tr '\n' ' ')"
+            t ".env keys: $(cut -d= -f1 "$RUNNER_TEMP/carried/.env" 2>/dev/null | tr '\n' ' ')"
+            rm -rf "$RUNNER_TEMP/carried"/.runner "$RUNNER_TEMP/carried"/.credentials* "$RUNNER_TEMP/carried/_diag" "$RUNNER_TEMP/carried/_work"
+            [ "$KEEPENV" = 1 ] || rm -f "$RUNNER_TEMP/carried/.env"
           else
             t "downloading a runner"
             v=$(curl -fsSI https://github.com/actions/runner/releases/latest | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/tag/v||p')

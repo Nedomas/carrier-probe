@@ -1,0 +1,54 @@
+name: Blacksmith carried
+on:
+  workflow_dispatch:
+    inputs:
+      key: { required: true }
+jobs:
+  native1:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - name: Where cache requests go
+        run: |
+          echo "ACTIONS_RESULTS_URL host: $(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)"
+          getent hosts "$(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)" || true
+          echo "vendor values: $(env | grep -o '^BLACKSMITH_[A-Z_]*' | sort | tr '\n' ' ')"
+          echo "GITHUB_REPO_NAME=${GITHUB_REPO_NAME:-unset}"
+      - run: mkdir -p c && head -c 200000000 /dev/urandom > c/blob && echo "native1 $(date -u +%T)" > c/who
+      - uses: actions/cache/save@v4
+        with: { path: c, key: "n-${{ inputs.key }}" }
+      - uses: useblacksmith/stickydisk@v1
+        with: { key: "sd-${{ inputs.key }}", path: ./sd }
+      - run: sudo chown -R "$USER" ./sd 2>/dev/null || true; echo "native1 wrote $(date -u +%T)" > ./sd/marker && ls -la ./sd
+  carried:
+    needs: native1
+    runs-on: carrier-probe
+    steps:
+      - name: Where cache requests go
+        run: |
+          echo "runner: $RUNNER_NAME"
+          echo "ACTIONS_RESULTS_URL host: $(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)"
+          getent hosts "$(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)" || true
+          echo "vendor values: $(env | grep -o '^BLACKSMITH_[A-Z_]*' | sort | tr '\n' ' ')"
+          echo "GITHUB_REPO_NAME=${GITHUB_REPO_NAME:-unset}"
+      - uses: actions/cache/restore@v4
+        id: r
+        with: { path: c, key: "n-${{ inputs.key }}" }
+      - run: echo "hit=${{ steps.r.outputs.cache-hit }}"; cat c/who 2>/dev/null || true
+      - run: rm -rf c && mkdir -p c && head -c 200000000 /dev/urandom > c/blob && echo "carried $(date -u +%T)" > c/who
+      - uses: actions/cache/save@v4
+        with: { path: c, key: "c-${{ inputs.key }}" }
+      - uses: useblacksmith/stickydisk@v1
+        continue-on-error: true
+        with: { key: "sd-${{ inputs.key }}", path: ./sd }
+      - run: cat ./sd/marker 2>/dev/null || echo "no marker"; sudo chown -R "$USER" ./sd 2>/dev/null || true; echo "carried wrote $(date -u +%T)" >> ./sd/marker 2>/dev/null || true
+  native2:
+    needs: carried
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/cache/restore@v4
+        id: r
+        with: { path: c, key: "c-${{ inputs.key }}" }
+      - run: echo "hit=${{ steps.r.outputs.cache-hit }}"; cat c/who 2>/dev/null || true
+      - uses: useblacksmith/stickydisk@v1
+        with: { key: "sd-${{ inputs.key }}", path: ./sd }
+      - run: cat ./sd/marker 2>/dev/null || echo "no marker"
