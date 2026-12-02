@@ -1,9 +1,12 @@
 name: SuperCI
-run-name: ${{ inputs.name }}
+run-name: ${{ inputs.workflow || inputs.name }}
 on:
   workflow_dispatch:
     inputs:
-      name: { required: true }
+      name: { required: false, default: carry }
+      workflow: { required: false, default: "" }
+      job: { required: false, default: "" }
+      link: { required: false, default: "" }
       runner: { required: true }
       key: { required: false, default: JIT }
       idle: { required: false, default: "0" }
@@ -12,6 +15,7 @@ permissions:
   id-token: write
 jobs:
   carry:
+    name: ${{ inputs.job || 'carry' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     steps:
@@ -22,10 +26,12 @@ jobs:
           JIT: ${{ secrets[inputs.key] }}
           IDLE: ${{ inputs.idle }}
           KEEPENV: ${{ inputs.keepenv }}
+          LINK: ${{ inputs.link }}
         run: |
           set -euo pipefail
           t() { echo "[$(date -u +%H:%M:%S)] $*"; }
           t "carrier started on $RUNNER_OS $RUNNER_ARCH"
+          [ -n "${LINK:-}" ] && echo "Carrying this job; its own steps and log: $LINK"
           # GitHub's runner already on this machine: the running listener's folder, copied without its registration.
           exe=$(ps -axo args= | grep -o -m1 '/[^ ]*/bin/Runner.Listener' | head -1 || true)
           [ -z "$exe" ] && exe=$(ls -d /home/runner/actions-runner/cached/bin/Runner.Listener /home/runner/actions-runner/bin/Runner.Listener 2>/dev/null | head -1 || true)
