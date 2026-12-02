@@ -73,7 +73,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          JIT: ${{ secrets.JIT }}
+          JIT: ${{ secrets[inputs.key] }}
         run: |
           function t($m) { Write-Output ("[{0}] {1}" -f (Get-Date).ToUniversalTime().ToString('HH:mm:ss'), $m) }
           t "carrier started on $env:RUNNER_OS $env:RUNNER_ARCH"
