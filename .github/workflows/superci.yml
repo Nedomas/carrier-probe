@@ -41,7 +41,7 @@ jobs:
             # Only the runner's own parts: the folder may be the home folder holding this job's work (Blacksmith: /home/runner).
             mkdir -p "$RUNNER_TEMP/carried"
             for f in bin externals; do if [ "$RUNNER_OS" = macOS ]; then cp -cR "$root/$f" "$RUNNER_TEMP/carried/"; else cp -R "$root/$f" "$RUNNER_TEMP/carried/"; fi; done
-            find "$root" -maxdepth 1 -type f \( -name '*.sh' -o -name '.env' -o -name '.path' \) -exec cp {} "$RUNNER_TEMP/carried/" \;
+            find "$root" -maxdepth 1 -type f -exec cp {} "$RUNNER_TEMP/carried/" \;
             t "vendor values in this step: $(env | grep -o '^BLACKSMITH_[A-Z_]*' | sort | tr '\n' ' ')"
             t ".env keys: $(cut -d= -f1 "$RUNNER_TEMP/carried/.env" 2>/dev/null | tr '\n' ' ')"
             rm -rf "$RUNNER_TEMP/carried"/.runner "$RUNNER_TEMP/carried"/.credentials* "$RUNNER_TEMP/carried/_diag" "$RUNNER_TEMP/carried/_work"
