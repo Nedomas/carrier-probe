@@ -14,7 +14,8 @@ jobs:
     needs: native0
     runs-on: cp-bs-c2
     steps:
-      - run: echo "ACTIONS_RESULTS_URL host: $(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)"
+      - run: |
+          echo "ACTIONS_RESULTS_URL host: $(echo "$ACTIONS_RESULTS_URL" | cut -d/ -f3)"
       - uses: actions/cache/restore@v4
         id: r
         with: { path: c, key: "n2-${{ inputs.key }}" }
