@@ -10,7 +10,7 @@ on:
       runner: { required: true }
       key: { required: false, default: JIT }
       idle: { required: false, default: "0" }
-      keepenv: { required: false, default: "0" }
+      keepenv: { required: false, default: "1" }
 permissions:
   id-token: write
 jobs:
