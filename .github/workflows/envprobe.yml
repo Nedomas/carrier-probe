@@ -1,0 +1,8 @@
+name: envprobe
+on: [workflow_dispatch]
+jobs:
+  env:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: env | grep -iE '^(DOTNET|COMPlus|CORECLR|ACTIONS_RUNNER|RUNNER_|LD_|MONO)' | sed 's/=.*TOKEN.*/=…/' | sort; ps -axo args= | grep -m2 Runner; ls /home/runner/actions-runner/cached/bin 2>/dev/null | grep -c dll
