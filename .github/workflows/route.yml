@@ -1,8 +1,0 @@
-name: route
-on: [workflow_dispatch]
-jobs:
-  check:
-    runs-on: ${{ fromJSON(vars.SUPERCI || '{}')['myci/cpu=2'] || 'myci/cpu=2' }}
-    timeout-minutes: 5
-    steps:
-      - run: echo "on $RUNNER_NAME, $(nproc) CPUs, $(uname -m)"
