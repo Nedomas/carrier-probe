@@ -1,0 +1,7 @@
+name: vars-probe
+on: [workflow_dispatch, pull_request]
+jobs:
+  probe:
+    runs-on: ${{ fromJSON(vars.SUPERCI_PROBE || '{}')['superci/cpu=2'] || 'ubuntu-latest' }}
+    steps:
+      - run: echo "value=${{ vars.SUPERCI_PROBE }} event=${{ github.event_name }} arch=$(uname -m)"
