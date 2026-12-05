@@ -5,4 +5,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - run: env | grep -iE '^(DOTNET|COMPlus|CORECLR|ACTIONS_RUNNER|RUNNER_|LD_|MONO)' | sed 's/=.*TOKEN.*/=…/' | sort; ps -axo args= | grep -m2 Runner; ls /home/runner/actions-runner/cached/bin 2>/dev/null | grep -c dll
+      - run: |
+          r=/home/runner/actions-runner/cached; ls $r; ls $r/2.338.2 | head; ls $r/2.338.2/bin | grep -ci driveinfo || true
+          mkdir t && cd t && curl -fsSL https://github.com/actions/runner/releases/download/v2.338.2/actions-runner-linux-x64-2.338.2.tar.gz | tar -xz && ls bin | grep -i driveinfo || echo "release tarball: no DriveInfo dll"; ls bin | wc -l; grep -c DriveInfo bin/Runner.Worker.deps.json || true
