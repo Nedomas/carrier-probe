@@ -28,7 +28,9 @@ jobs:
           root=$(dirname "$(dirname "$exe")")
           d=$RUNNER_TEMP/carried; mkdir -p "$d"
           # (Linked, not copied: the same disk.)
-          cp -al "$root/bin" "$root/externals" "$d/" 2>/dev/null || cp -R "$root/bin" "$root/externals" "$d/"
+          # (Where the temp folder is inside the runner's own, as on Blacksmith, a link can fail part-way: copied then.)
+          cp -al "$root/bin" "$root/externals" "$d/" 2>/dev/null || cp -Rn "$root/bin" "$root/externals" "$d/" 2>/dev/null || true
+          test -x "$d/bin/Runner.Listener" || { echo "no runner copied from $root"; exit 1; }
           find "$root" -maxdepth 1 -type f ! -name .runner ! -name '.credentials*' -exec cp {} "$d/" \;
           t "runner ready"
           cd "$d"
