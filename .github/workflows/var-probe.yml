@@ -9,4 +9,4 @@ jobs:
     runs-on: ${{ fromJSON(vars.ROUTE || '{}')['probe.yml/env'] || 'ubuntu-latest' }}
     steps: [ { run: "echo 'ROUTE in the job=${{ vars.ROUTE }}'" } ]
   call:
-    uses: ./.github/workflows/shared.yml
+    uses: ./.github/workflows/var-shared.yml
