@@ -1,0 +1,8 @@
+name: fork-probe
+on: workflow_dispatch
+jobs:
+  plain:
+    runs-on: ${{ fromJSON(vars.ROUTE || '{}')['fork.yml/plain'] || 'ubuntu-latest' }}
+    steps: [ { run: "echo 'ROUTE=${{ vars.ROUTE }}'" } ]
+  call:
+    uses: future-framework/carrier-probe/.github/workflows/var-shared.yml@main
